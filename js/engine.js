@@ -314,7 +314,11 @@
           this.addLog(`${p.name} theo (Call ${paid})`, 'call');
         }
       } else if (type === 'bet' || type === 'raise' || type === 'allin') {
-        let targetTotal = type === 'allin' ? legal.maxBetTo : Math.floor(amount);
+        const numericAmount = Number(amount);
+        if (type !== 'allin' && (!Number.isFinite(numericAmount) || numericAmount <= 0)) {
+          return { ok: false, error: 'Số chip cược không hợp lệ.' };
+        }
+        let targetTotal = type === 'allin' ? legal.maxBetTo : Math.floor(numericAmount);
         if (targetTotal > legal.maxBetTo) targetTotal = legal.maxBetTo;
 
         if (targetTotal <= this.currentBet && targetTotal < legal.maxBetTo) {
@@ -325,7 +329,9 @@
         }
 
         const added = targetTotal - p.bet;
-        if (added <= 0) return { ok: false, error: 'Số chip cược không hợp lệ.' };
+        if (!Number.isFinite(added) || added <= 0) {
+          return { ok: false, error: 'Số chip cược không hợp lệ.' };
+        }
 
         const prevBet = this.currentBet;
         p.chips -= added;
