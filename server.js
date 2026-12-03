@@ -10,8 +10,18 @@ const PokerAI = require('./js/ai');
 
 const PORT = process.env.PORT || 3000;
 const MAX_PLAYERS = 6;
+const MAX_ROOMS = 200;
 const TURN_TIMEOUT_MS = 120 * 1000; // 2 minutes max per betting turn
 const app = express();
+
+// Security headers (OWASP baseline)
+app.disable('x-powered-by');
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: { origin: '*' },
@@ -51,7 +61,34 @@ function generateRoomCode() {
 }
 
 function generateToken() {
-  return crypto.randomBytes(8).toString('hex');
+  return crypto.randomBytes(12).toString('hex');
+}
+
+// Per-socket sliding-window rate limiter
+function allowRate(socket, bucket, maxCount, windowMs) {
+  if (!socket.data.rate) socket.data.rate = {};
+  const now = Date.now();
+  const entry = socket.data.rate[bucket];
+  if (!entry || now > entry.resetAt) {
+    socket.data.rate[bucket] = { count: 1, resetAt: now + windowMs };
+    return true;
+  }
+  if (entry.count >= maxCount) return false;
+  entry.count += 1;
+  return true;
+}
+
+function evictOneAbandonedRoomIfFull() {
+  if (rooms.size < MAX_ROOMS) return true;
+  for (const [code, room] of rooms.entries()) {
+    const anyConnected = room.seats.some(s => s && !s.isBot && s.connected);
+    if (!anyConnected) {
+      clearRoomTimers(room);
+      rooms.delete(code);
+      return true;
+    }
+  }
+  return rooms.size < MAX_ROOMS;
 }
 
 function createRoomState(hostName, hostToken, hostSocketId) {
@@ -340,8 +377,16 @@ function startMatchInRoom(room) {
 }
 
 io.on('connection', socket => {
-  socket.on('create_room', ({ playerName }, cb) => {
-    const cleanName = String(playerName || 'Người chơi 1').trim().slice(0, 18) || 'Người chơi 1';
+  socket.on('create_room', (payload = {}, cb) => {
+    if (!allowRate(socket, 'create_room', 2, 15000)) {
+      if (typeof cb === 'function') cb({ ok: false, error: 'Thao tác quá nhanh, vui lòng chờ vài giây.' });
+      return;
+    }
+    if (!evictOneAbandonedRoomIfFull()) {
+      if (typeof cb === 'function') cb({ ok: false, error: 'Máy chủ đang đầy phòng, vui lòng thử lại sau.' });
+      return;
+    }
+    const cleanName = String(payload?.playerName || 'Người chơi 1').trim().slice(0, 18) || 'Người chơi 1';
     const token = generateToken();
     const room = createRoomState(cleanName, token, socket.id);
 
@@ -355,7 +400,12 @@ io.on('connection', socket => {
     broadcastRoom(room);
   });
 
-  socket.on('join_room', ({ code, playerName, token }, cb) => {
+  socket.on('join_room', (payload = {}, cb) => {
+    if (!allowRate(socket, 'join_room', 8, 10000)) {
+      if (typeof cb === 'function') cb({ ok: false, error: 'Thao tác quá nhanh, vui lòng thử lại sau.' });
+      return;
+    }
+    const { code, playerName, token } = payload || {};
     const roomCode = String(code || '').trim().toUpperCase();
     const room = rooms.get(roomCode);
     if (!room) {
@@ -469,16 +519,21 @@ io.on('connection', socket => {
     broadcastRoom(room);
   });
 
-  socket.on('update_settings', ({ startingChips, smallBlind, bigBlind }, cb) => {
+  socket.on('update_settings', (payload = {}, cb) => {
     const room = rooms.get(socket.data.roomCode);
     if (!room || socket.data.playerToken !== room.hostToken || room.status !== 'lobby') {
       if (typeof cb === 'function') cb({ ok: false });
       return;
     }
-    if (startingChips >= 200 && startingChips <= 10000) room.settings.startingChips = startingChips;
-    if (smallBlind >= 5 && bigBlind >= smallBlind * 2) {
-      room.settings.smallBlind = smallBlind;
-      room.settings.bigBlind = bigBlind;
+    const chips = Number(payload?.startingChips);
+    const sb = Number(payload?.smallBlind);
+    const bb = Number(payload?.bigBlind);
+    if (Number.isInteger(chips) && chips >= 200 && chips <= 10000) {
+      room.settings.startingChips = chips;
+    }
+    if (Number.isInteger(sb) && Number.isInteger(bb) && sb >= 5 && bb >= sb * 2 && bb <= 1000) {
+      room.settings.smallBlind = sb;
+      room.settings.bigBlind = bb;
     }
     if (typeof cb === 'function') cb({ ok: true });
     broadcastRoom(room);
@@ -494,7 +549,13 @@ io.on('connection', socket => {
     if (typeof cb === 'function') cb(res);
   });
 
-  socket.on('player_action', ({ type, amount }, cb) => {
+  socket.on('player_action', (payload = {}, cb) => {
+    if (!allowRate(socket, 'action', 12, 5000)) {
+      if (typeof cb === 'function') cb({ ok: false, error: 'Thao tác quá nhanh.' });
+      return;
+    }
+    const type = String(payload?.type || '');
+    const amount = payload?.amount !== undefined ? Number(payload.amount) : 0;
     const room = rooms.get(socket.data.roomCode);
     if (!room || !room.game) {
       if (typeof cb === 'function') cb({ ok: false, error: 'Chưa có ván đấu.' });
@@ -630,12 +691,13 @@ io.on('connection', socket => {
     broadcastRoom(room);
   });
 
-  socket.on('send_chat', ({ text }) => {
+  socket.on('send_chat', (payload = {}) => {
+    if (!allowRate(socket, 'chat', 5, 5000)) return;
     const room = rooms.get(socket.data.roomCode);
     if (!room) return;
     const seat = getSeatByToken(room, socket.data.playerToken);
     if (!seat) return;
-    const clean = String(text || '').trim().slice(0, 120);
+    const clean = String(payload?.text || '').trim().slice(0, 120);
     if (!clean) return;
     const msg = {
       sender: seat.name,
