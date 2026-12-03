@@ -241,6 +241,7 @@ function scheduleNextTurn(room) {
       if (!room.game || room.game.currentTurn !== activePlayer.id) return;
 
       const decision = PokerAI.decideAction(room.game, activePlayer.id);
+      const prevBet = activePlayer.bet;
       const res = room.game.performAction(activePlayer.id, decision.type, decision.amount || 0);
       if (!res.ok) {
         const legal = room.game.getLegalActions(activePlayer.id);
@@ -250,8 +251,18 @@ function scheduleNextTurn(room) {
           room.game.performAction(activePlayer.id, 'fold');
         }
       }
+      const deltaChips = Math.max(0, activePlayer.bet - prevBet);
+      io.to(room.code).emit('action_fx', {
+        playerId: activePlayer.id,
+        action: decision.type,
+        amount: deltaChips || decision.amount || 0
+      });
       io.to(room.code).emit('sound_event', { action: decision.type });
       if (room.game.stage === STAGES.SHOWDOWN || room.game.stage === STAGES.GAME_OVER) {
+        io.to(room.code).emit('action_fx', {
+          action: 'win',
+          winnerIds: (room.game.winners || []).map(w => w.playerId)
+        });
         io.to(room.code).emit('sound_event', { action: 'win' });
       }
       scheduleNextTurn(room);
@@ -501,14 +512,25 @@ io.on('connection', socket => {
       return;
     }
 
+    const prevBet = g.players[engineIdx].bet;
     const res = g.performAction(engineIdx, type, amount || 0);
     if (!res.ok) {
       if (typeof cb === 'function') cb(res);
       return;
     }
 
+    const deltaChips = Math.max(0, g.players[engineIdx].bet - prevBet);
+    io.to(room.code).emit('action_fx', {
+      playerId: engineIdx,
+      action: type,
+      amount: deltaChips || amount || 0
+    });
     io.to(room.code).emit('sound_event', { action: type });
     if (g.stage === STAGES.SHOWDOWN || g.stage === STAGES.GAME_OVER) {
+      io.to(room.code).emit('action_fx', {
+        action: 'win',
+        winnerIds: (g.winners || []).map(w => w.playerId)
+      });
       io.to(room.code).emit('sound_event', { action: 'win' });
     }
     if (typeof cb === 'function') cb({ ok: true });
