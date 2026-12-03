@@ -23,11 +23,64 @@
 }
 
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-family: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   background: radial-gradient(circle at top, #13202e 0%, var(--bg-dark) 70%);
   color: var(--text-main);
   min-height: 100vh;
   overflow-x: hidden;
+}
+
+.brand-title,
+.home-card h1,
+.lobby-code {
+  font-family: "Cormorant Garamond", Georgia, serif;
+  letter-spacing: 0.8px;
+}
+
+/* Accessible keyboard focus indicator (WCAG 2.2 AA) */
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.icon-svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.btn-icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn-icon-only {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  min-height: 36px;
+}
+
+.kbd-hint {
+  display: inline-block;
+  font-family: inherit;
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 1px 5px;
+  margin-left: 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  vertical-align: middle;
 }
 
 .hidden {
@@ -563,6 +616,13 @@ select:focus {
   letter-spacing: 1px;
 }
 
+.pot-value,
+.pod-chips,
+.bet-chip-pill,
+.raise-value {
+  font-variant-numeric: tabular-nums;
+}
+
 .pot-value {
   font-size: 1.08rem;
   font-weight: 800;
@@ -929,11 +989,13 @@ select:focus {
   background: #1e2c3c;
   color: #e2e8f0;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 7px;
-  padding: 5px 9px;
-  font-size: 0.78rem;
+  border-radius: 8px;
+  padding: 8px 12px;
+  min-height: 38px;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, transform 0.1s ease;
 }
 
 .btn-chip-quick:hover {
@@ -1153,5 +1215,31 @@ select:focus {
     height: 260px;
     border-left: none;
     border-top: 1px solid var(--border);
+  }
+}
+
+@media (max-width: 768px) {
+  .kbd-hint {
+    display: none;
+  }
+  .btn-icon-text span:not(#label-toggle-3d) {
+    display: none;
+  }
+  .action-buttons .btn {
+    min-height: 44px;
+    flex: 1;
+  }
+  .btn-chip-quick {
+    min-height: 42px;
+    padding: 8px 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

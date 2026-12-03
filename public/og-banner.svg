@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="45%" r="65%">
+      <stop offset="0%" stop-color="#145a3a" />
+      <stop offset="55%" stop-color="#0b3522" />
+      <stop offset="100%" stop-color="#070d14" />
+    </radialGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fbe08b" />
+      <stop offset="50%" stop-color="#e8b954" />
+      <stop offset="100%" stop-color="#b68224" />
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)" />
+  <ellipse cx="600" cy="340" rx="510" ry="230" fill="none" stroke="url(#gold)" stroke-width="4" stroke-opacity="0.45" />
+  <ellipse cx="600" cy="340" rx="485" ry="208" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-dasharray="8 8" stroke-opacity="0.2" />
+
+  <!-- Four Aces -->
+  <g transform="translate(430, 115) rotate(-12)">
+    <rect width="92" height="132" rx="10" fill="#ffffff" stroke="#e8b954" stroke-width="3" />
+    <text x="14" y="34" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#111827">A</text>
+    <text x="46" y="88" text-anchor="middle" font-family="Georgia, serif" font-size="48" fill="#111827">♠</text>
+  </g>
+  <g transform="translate(515, 98) rotate(-4)">
+    <rect width="92" height="132" rx="10" fill="#ffffff" stroke="#e8b954" stroke-width="3" />
+    <text x="14" y="34" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#d11f35">A</text>
+    <text x="46" y="88" text-anchor="middle" font-family="Georgia, serif" font-size="48" fill="#d11f35">♥</text>
+  </g>
+  <g transform="translate(602, 98) rotate(4)">
+    <rect width="92" height="132" rx="10" fill="#ffffff" stroke="#e8b954" stroke-width="3" />
+    <text x="14" y="34" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#d11f35">A</text>
+    <text x="46" y="88" text-anchor="middle" font-family="Georgia, serif" font-size="48" fill="#d11f35">♦</text>
+  </g>
+  <g transform="translate(686, 115) rotate(12)">
+    <rect width="92" height="132" rx="10" fill="#ffffff" stroke="#e8b954" stroke-width="3" />
+    <text x="14" y="34" font-family="Georgia, serif" font-size="28" font-weight="bold" fill="#111827">A</text>
+    <text x="46" y="88" text-anchor="middle" font-family="Georgia, serif" font-size="48" fill="#111827">♣</text>
+  </g>
+
+  <text x="600" y="345" text-anchor="middle" font-family="Georgia, serif" font-size="72" font-weight="bold" fill="url(#gold)" letter-spacing="4">POKER 6P ONLINE</text>
+  <text x="600" y="405" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="28" font-weight="600" fill="#f1f5f9" letter-spacing="2">TEXAS HOLD'EM 3D • CHƠI TRỰC TUYẾN CÙNG BẠN BÈ</text>
+  <rect x="410" y="450" width="380" height="54" rx="27" fill="url(#gold)" />
+  <text x="600" y="485" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="bold" fill="#171206">VÀO BÀN NGAY — TỐI ĐA 6 NGƯỜI</text>
+</svg>

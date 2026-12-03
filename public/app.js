@@ -33,6 +33,9 @@
   const btnCopyLinkTop = document.getElementById('btn-copy-link-top');
   const btnToggle3D = document.getElementById('btn-toggle-3d');
   const btnSound = document.getElementById('btn-sound');
+  const iconSoundOn = document.getElementById('icon-sound-on');
+  const iconSoundOff = document.getElementById('icon-sound-off');
+  const labelToggle3D = document.getElementById('label-toggle-3d');
   const btnRules = document.getElementById('btn-rules');
   const btnLeaveRoom = document.getElementById('btn-leave-room');
   const modalRules = document.getElementById('modal-rules');
@@ -221,16 +224,20 @@
 
   btnSound.addEventListener('click', () => {
     const muted = window.PokerSound.toggleMute();
-    btnSound.textContent = muted ? '🔇' : '🔊';
+    if (iconSoundOn && iconSoundOff) {
+      iconSoundOn.classList.toggle('hidden', muted);
+      iconSoundOff.classList.toggle('hidden', !muted);
+    }
   });
 
   function apply3DMode() {
     if (!window.Poker3D) return;
     pokerTableEl.classList.toggle('mode-3d', is3DEnabled);
-    btnToggle3D.textContent = is3DEnabled ? '🎬 3D: Bật' : '🎬 3D: Tắt';
+    if (labelToggle3D) labelToggle3D.textContent = is3DEnabled ? '3D: Bật' : '3D: Tắt';
     window.Poker3D.setEnabled(is3DEnabled);
     if (is3DEnabled && currentRoom?.status === 'playing') {
       if (!window.Poker3D.initialized) window.Poker3D.init(poker3DCanvasEl);
+      window.Poker3D.setTableVisible(true);
       window.Poker3D.updateState(currentRoom);
     }
   }
@@ -374,9 +381,9 @@
     const legal = currentRoom.game.legalActions;
     const val = parseInt(raiseSlider.value, 10);
     if (val >= legal.maxBetTo) {
-      btnRaise.textContent = `All-in (${val})`;
+      btnRaise.innerHTML = `All-in (${val}) <kbd class="kbd-hint">R</kbd>`;
     } else {
-      btnRaise.textContent = `${legal.isBet ? 'Cược' : 'Tố lên'} ${val}`;
+      btnRaise.innerHTML = `${legal.isBet ? 'Cược' : 'Tố lên'} ${val} <kbd class="kbd-hint">R</kbd>`;
     }
   }
 
@@ -476,12 +483,14 @@
     btnCopyLinkTop.classList.add('hidden');
     btnLeaveRoom.classList.add('hidden');
     turnTimerWrap.classList.add('hidden');
+    if (window.Poker3D) window.Poker3D.setTableVisible(false);
   }
 
   function renderLobby(room) {
     viewHome.classList.add('hidden');
     viewLobby.classList.remove('hidden');
     viewTable.classList.add('hidden');
+    if (window.Poker3D) window.Poker3D.setTableVisible(false);
 
     lobbyRoomCode.textContent = room.code;
     inviteUrlInput.value = getInviteUrl(room.code);
@@ -579,11 +588,12 @@
         if (!ok) {
           is3DEnabled = false;
           pokerTableEl.classList.remove('mode-3d');
-          btnToggle3D.textContent = '🎬 3D: Tắt';
+          if (labelToggle3D) labelToggle3D.textContent = '3D: Tắt';
         }
       }
       if (window.Poker3D.initialized) {
         window.Poker3D.setEnabled(true);
+        window.Poker3D.setTableVisible(true);
         window.Poker3D.resize();
         window.Poker3D.updateState(room);
       }
@@ -712,9 +722,9 @@
 
       const legal = g.legalActions;
       if (legal.canCheck) {
-        btnCheckCall.textContent = 'Xem bài (Check)';
+        btnCheckCall.innerHTML = 'Xem bài <kbd class="kbd-hint">C</kbd>';
       } else {
-        btnCheckCall.textContent = `Theo (${legal.callAmount})`;
+        btnCheckCall.innerHTML = `Theo (${legal.callAmount}) <kbd class="kbd-hint">C</kbd>`;
       }
 
       if (legal.canRaise) {
@@ -756,4 +766,29 @@
       `<div class="log-item ${item.type || ''}">${escapeHtml(item.text)}</div>`
     ).join('');
   }
+
+  // Desktop keyboard shortcuts during player's turn (F = Fold, C/Space = Check/Call, R = Raise)
+  window.addEventListener('keydown', e => {
+    const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) {
+      return;
+    }
+    if (!modalRules.classList.contains('hidden')) {
+      if (e.key === 'Escape') modalRules.classList.add('hidden');
+      return;
+    }
+    if (!currentRoom?.game?.legalActions) return;
+
+    const key = e.key.toLowerCase();
+    if (key === 'f') {
+      e.preventDefault();
+      btnFold.click();
+    } else if (key === 'c' || key === ' ') {
+      e.preventDefault();
+      btnCheckCall.click();
+    } else if (key === 'r' && !btnRaise.classList.contains('hidden')) {
+      e.preventDefault();
+      btnRaise.click();
+    }
+  });
 })();

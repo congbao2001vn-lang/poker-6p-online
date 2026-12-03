@@ -58,6 +58,12 @@
       this.flyingCoins = [];      // active parabolic flying coins
       this.cardTextureCache = new Map();
       this.cardBackTexture = null;
+      this.sharedChipGeo = null;
+      this.sharedStackMats = [];
+      this.sharedTossMats = [];
+      this.tableVisible = false;
+      this.reducedMotion = false;
+      this._tempCamTarget = null;
 
       // Subtle camera orbit offset controlled by mouse drag
       this.camYaw = 0;
@@ -100,7 +106,26 @@
       containerEl.appendChild(this.renderer.domElement);
 
       this.clock = new THREE.Clock();
+      this._tempCamTarget = new THREE.Vector3();
+      this.reducedMotion = Boolean(
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      );
       this.cardBackTexture = this._createCardBackTexture();
+
+      // Shared GPU pool for chips & tossed coins (zero per-bet WebGL leaks)
+      this.sharedChipGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.045, 16);
+      this.sharedStackMats = CHIP_COLORS.map(color => new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.32,
+        metalness: 0.35
+      }));
+      this.sharedTossMats = CHIP_COLORS.map((color, idx) => new THREE.MeshStandardMaterial({
+        color: idx === 0 ? 0xf5c542 : color,
+        roughness: 0.22,
+        metalness: 0.65,
+        emissive: 0x3a2600,
+        emissiveIntensity: 0.25
+      }));
 
       this._setupLights();
       this._buildRoomAndTable();
@@ -120,6 +145,14 @@
         this.container.classList.toggle('hidden', !this.enabled);
       }
       if (this.enabled && this.initialized) {
+        this.resize();
+      }
+    }
+
+    setTableVisible(visible) {
+      this.tableVisible = Boolean(visible);
+      if (this.tableVisible && this.enabled && this.initialized) {
+        this.clock.getDelta(); // reset delta spike after resume
         this.resize();
       }
     }
@@ -532,18 +565,12 @@
       if (!amount || amount <= 0) return;
 
       const totalChips = Math.min(maxStacks * 8, Math.max(1, Math.ceil(amount / 20)));
-      const chipGeo = new THREE.CylinderGeometry(0.145, 0.145, 0.045, 16);
 
       for (let i = 0; i < totalChips; i++) {
         const stackIdx = Math.floor(i / 8);
         const heightIdx = i % 8;
-        const color = CHIP_COLORS[(stackIdx + Math.floor(heightIdx / 3)) % CHIP_COLORS.length];
-        const mat = new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.32,
-          metalness: 0.35
-        });
-        const chip = new THREE.Mesh(chipGeo, mat);
+        const mat = this.sharedStackMats[(stackIdx + Math.floor(heightIdx / 3)) % this.sharedStackMats.length];
+        const chip = new THREE.Mesh(this.sharedChipGeo, mat);
         const angle = stackIdx * 2.1;
         const radius = stackIdx === 0 ? 0 : 0.33;
         chip.position.set(
@@ -562,18 +589,13 @@
      */
     _spawnTossedCoins(fromWorldPos, toWorldPos, count = 6) {
       const THREE = window.THREE;
-      const coinGeo = new THREE.CylinderGeometry(0.14, 0.14, 0.04, 16);
+      const actualCount = this.reducedMotion ? Math.min(3, count) : count;
 
-      for (let i = 0; i < count; i++) {
-        const color = i % 2 === 0 ? 0xf5c542 : CHIP_COLORS[(i + 1) % CHIP_COLORS.length];
-        const mat = new THREE.MeshStandardMaterial({
-          color,
-          roughness: 0.22,
-          metalness: 0.65,
-          emissive: 0x3a2600,
-          emissiveIntensity: 0.25
-        });
-        const mesh = new THREE.Mesh(coinGeo, mat);
+      for (let i = 0; i < actualCount; i++) {
+        const mat = i % 2 === 0
+          ? this.sharedTossMats[0]
+          : this.sharedTossMats[(i + 1) % this.sharedTossMats.length];
+        const mesh = new THREE.Mesh(this.sharedChipGeo, mat);
         mesh.castShadow = true;
 
         const start = fromWorldPos.clone();
@@ -759,17 +781,18 @@
 
     _animate() {
       this.rafId = requestAnimationFrame(() => this._animate());
-      if (!this.enabled) return;
+      if (!this.enabled || !this.tableVisible || document.hidden) return;
 
       const dt = Math.min(0.05, this.clock.getDelta());
       const now = this.clock.elapsedTime;
 
-      // Subtle camera orbit positioning
+      // Subtle camera orbit positioning (reuse vector to avoid GC pressure)
       const radius = 8.9;
       const camX = Math.sin(this.camYaw) * radius;
       const camZ = Math.cos(this.camYaw) * radius;
       const camY = 6.3 + this.camPitch * 4.5;
-      this.camera.position.lerp(new window.THREE.Vector3(camX, camY, camZ), 0.1);
+      this._tempCamTarget.set(camX, camY, camZ);
+      this.camera.position.lerp(this._tempCamTarget, 0.1);
       this.camera.lookAt(0, 0.32, -0.3);
 
       // Animate seated characters
@@ -858,8 +881,6 @@
           c.mesh.rotation.z *= 0.7;
           if (settleProgress >= 1) {
             this.scene.remove(c.mesh);
-            c.mesh.geometry.dispose();
-            c.mesh.material.dispose();
             this.flyingCoins.splice(i, 1);
           }
         }

@@ -3,7 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Poker 6P Online — Texas Hold'em</title>
+  <title>Poker 6P Online — Texas Hold'em 3D</title>
+  <meta name="description" content="Bàn Poker Texas Hold'em 3D trực tuyến cho 2–6 người chơi. Tạo phòng riêng, gửi link mời bạn bè, chơi ngay trên trình duyệt." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Poker 6P Online — Texas Hold'em 3D" />
+  <meta property="og:description" content="Vào bàn Poker 3D trực tuyến cùng bạn bè (tối đa 6 người) — không cần cài đặt!" />
+  <meta property="og:image" content="/og-banner.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Montserrat:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
@@ -16,11 +24,26 @@
       </div>
       <div class="topbar-actions">
         <span id="room-pill" class="room-pill hidden">Phòng: <strong id="top-room-code">----</strong></span>
-        <button id="btn-copy-link-top" class="btn btn-ghost btn-sm hidden" title="Sao chép link mời bạn">📋 Link mời</button>
-        <button id="btn-toggle-3d" class="btn btn-ghost btn-sm" title="Chuyển góc nhìn 3D / 2D">🎬 3D: Bật</button>
-        <button id="btn-sound" class="btn btn-ghost btn-sm" title="Bật/tắt âm thanh">🔊</button>
-        <button id="btn-rules" class="btn btn-ghost btn-sm" title="Thứ tự bài Poker">📖 Luật bài</button>
-        <button id="btn-leave-room" class="btn btn-leave btn-sm hidden" title="Thoát phòng / trận đấu">🚪 Thoát</button>
+        <button id="btn-copy-link-top" class="btn btn-ghost btn-sm btn-icon-text hidden" title="Sao chép link mời bạn" aria-label="Sao chép link mời bạn">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Link mời</span>
+        </button>
+        <button id="btn-toggle-3d" class="btn btn-ghost btn-sm btn-icon-text" title="Chuyển góc nhìn 3D / 2D" aria-label="Chuyển góc nhìn 3D hoặc 2D">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="m2 16 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+          <span id="label-toggle-3d">3D: Bật</span>
+        </button>
+        <button id="btn-sound" class="btn btn-ghost btn-sm btn-icon-only" title="Bật/tắt âm thanh" aria-label="Bật hoặc tắt âm thanh">
+          <svg id="icon-sound-on" class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="icon-sound-off" class="icon-svg hidden" viewBox="0 0 24 24" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button id="btn-rules" class="btn btn-ghost btn-sm btn-icon-text" title="Thứ tự bài Poker" aria-label="Xem thứ tự bài Poker">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span>Luật bài</span>
+        </button>
+        <button id="btn-leave-room" class="btn btn-leave btn-sm btn-icon-text hidden" title="Thoát phòng / trận đấu" aria-label="Thoát trận đấu">
+          <svg class="icon-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Thoát</span>
+        </button>
       </div>
     </header>
 
@@ -172,9 +195,9 @@
 
           <div id="my-action-bar" class="my-action-bar hidden">
             <div class="action-buttons">
-              <button id="btn-fold" class="btn btn-danger">Bỏ bài (Fold)</button>
-              <button id="btn-check-call" class="btn btn-call">Theo (Call)</button>
-              <button id="btn-raise" class="btn btn-raise">Tố lên</button>
+              <button id="btn-fold" class="btn btn-danger" title="Phím tắt: F">Bỏ bài <kbd class="kbd-hint">F</kbd></button>
+              <button id="btn-check-call" class="btn btn-call" title="Phím tắt: C hoặc Space">Theo (Call)</button>
+              <button id="btn-raise" class="btn btn-raise" title="Phím tắt: R">Tố lên</button>
             </div>
 
             <div id="raise-controls" class="raise-controls">
