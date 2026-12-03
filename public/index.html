@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Poker 6P Online — Texas Hold'em</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon">♠</span>
+        <span class="brand-title">POKER 6P <small>ONLINE</small></span>
+      </div>
+      <div class="topbar-actions">
+        <span id="room-pill" class="room-pill hidden">Phòng: <strong id="top-room-code">----</strong></span>
+        <button id="btn-copy-link-top" class="btn btn-ghost btn-sm hidden" title="Sao chép link mời bạn">📋 Link mời</button>
+        <button id="btn-sound" class="btn btn-ghost btn-sm" title="Bật/tắt âm thanh">🔊</button>
+        <button id="btn-rules" class="btn btn-ghost btn-sm" title="Thứ tự bài Poker">📖 Luật bài</button>
+        <button id="btn-leave-room" class="btn btn-leave btn-sm hidden" title="Thoát phòng / trận đấu">🚪 Thoát</button>
+      </div>
+    </header>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden"></div>
+
+    <!-- HOME SCREEN -->
+    <main id="view-home" class="view-centered">
+      <div class="card-panel home-card">
+        <div class="hero-suits">♠ ♥ ♦ ♣</div>
+        <h1>Texas Hold'em 6 Người</h1>
+        <p class="subtitle">Tạo phòng riêng (tối đa 6 người), gửi link cho bạn bè và chơi trực tiếp trên trình duyệt — không cần cài đặt.</p>
+
+        <div class="form-group">
+          <label for="input-name">Tên hiển thị của bạn</label>
+          <input id="input-name" type="text" maxlength="18" placeholder="VD: Tuấn, Hùng, Linh..." autocomplete="nickname" />
+        </div>
+
+        <div id="home-default-actions">
+          <button id="btn-create-room" class="btn btn-primary btn-lg btn-block">🃏 Tạo phòng mới</button>
+
+          <div class="divider"><span>hoặc vào phòng của bạn bè</span></div>
+
+          <div class="join-row">
+            <input id="input-room-code" type="text" maxlength="4" placeholder="Mã phòng (VD: A7K9)" class="code-input" />
+            <button id="btn-join-room" class="btn btn-secondary">Vào phòng</button>
+          </div>
+        </div>
+
+        <div id="home-invite-actions" class="hidden">
+          <div class="invite-banner">
+            Bạn được mời vào phòng <strong id="invite-code-label">----</strong>
+          </div>
+          <button id="btn-join-invite" class="btn btn-primary btn-lg btn-block">🚀 Vào bàn ngay</button>
+          <button id="btn-switch-create" class="btn btn-link btn-block">Hoặc tạo phòng riêng khác</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- LOBBY SCREEN -->
+    <main id="view-lobby" class="view-centered hidden">
+      <div class="card-panel lobby-card">
+        <div class="lobby-header">
+          <div>
+            <span class="badge-label">PHÒNG CHỜ</span>
+            <h2 class="lobby-code">Mã phòng: <span id="lobby-room-code">----</span></h2>
+          </div>
+          <button id="btn-copy-invite" class="btn btn-gold">📋 Copy link mời bạn</button>
+        </div>
+
+        <div class="invite-url-box">
+          <input id="invite-url-input" type="text" readonly />
+        </div>
+
+        <div class="seats-grid" id="lobby-seats"></div>
+
+        <div id="host-controls" class="host-controls hidden">
+          <div class="settings-row">
+            <label>
+              Chip khởi điểm
+              <select id="select-chips">
+                <option value="500">500 chip</option>
+                <option value="1000" selected>1,000 chip</option>
+                <option value="2000">2,000 chip</option>
+              </select>
+            </label>
+            <label>
+              Mức Blind (SB/BB)
+              <select id="select-blinds">
+                <option value="5,10">5 / 10</option>
+                <option value="10,20" selected>10 / 20</option>
+                <option value="25,50">25 / 50</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="lobby-btn-row">
+            <button id="btn-add-bot" class="btn btn-secondary">🤖 Thêm Bot AI</button>
+            <button id="btn-start-game" class="btn btn-primary btn-lg">▶ Bắt đầu ván đấu</button>
+          </div>
+        </div>
+
+        <div id="guest-wait-msg" class="guest-wait hidden">
+          ⏳ Đang chờ chủ phòng bắt đầu ván đấu...
+        </div>
+      </div>
+    </main>
+
+    <!-- TABLE SCREEN -->
+    <main id="view-table" class="table-layout hidden">
+      <section class="table-stage">
+        <div class="poker-table">
+          <div class="table-felt">
+            <!-- Center Info & Community Cards -->
+            <div class="table-center">
+              <div class="table-meta">
+                <span id="meta-hand">Ván #1</span>
+                <span>•</span>
+                <span id="meta-stage">Pre-Flop</span>
+                <span>•</span>
+                <span id="meta-blinds">Blinds 10/20</span>
+              </div>
+
+              <div class="pot-display">
+                <span class="pot-label">POT</span>
+                <span id="pot-amount" class="pot-value">0</span>
+              </div>
+              <div id="side-pots" class="side-pots"></div>
+
+              <div id="community-cards" class="community-cards"></div>
+
+              <!-- Showdown / Winner Banner -->
+              <div id="winner-banner" class="winner-banner hidden">
+                <div id="winner-text" class="winner-text"></div>
+                <div class="winner-actions">
+                  <button id="btn-next-hand" class="btn btn-gold">Ván tiếp theo ▶</button>
+                  <button id="btn-restart-match" class="btn btn-primary hidden">🔄 Chơi lại từ đầu</button>
+                  <button id="btn-back-lobby" class="btn btn-ghost btn-sm hidden">Về sảnh chờ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- 6 Seat Containers (clockwise from bottom = me) -->
+          <div id="seat-bottom" class="seat seat-bottom"></div>
+          <div id="seat-bottom-left" class="seat seat-bottom-left"></div>
+          <div id="seat-top-left" class="seat seat-top-left"></div>
+          <div id="seat-top" class="seat seat-top"></div>
+          <div id="seat-top-right" class="seat seat-top-right"></div>
+          <div id="seat-bottom-right" class="seat seat-bottom-right"></div>
+        </div>
+
+        <!-- Bottom Action Bar -->
+        <div class="action-dock">
+          <div id="turn-timer-wrap" class="turn-timer-wrap hidden">
+            <div class="turn-timer-row">
+              <span id="turn-timer-label">⏱ Thời gian đặt cược:</span>
+              <span id="turn-timer-text" class="turn-timer-text">02:00</span>
+            </div>
+            <div class="timer-bar-track">
+              <div id="turn-timer-bar" class="timer-bar-fill" style="width: 100%"></div>
+            </div>
+          </div>
+
+          <div id="waiting-turn-bar" class="waiting-turn-bar">
+            Đang chờ lượt...
+          </div>
+
+          <div id="my-action-bar" class="my-action-bar hidden">
+            <div class="action-buttons">
+              <button id="btn-fold" class="btn btn-danger">Bỏ bài (Fold)</button>
+              <button id="btn-check-call" class="btn btn-call">Theo (Call)</button>
+              <button id="btn-raise" class="btn btn-raise">Tố lên</button>
+            </div>
+
+            <div id="raise-controls" class="raise-controls">
+              <div class="quick-bets">
+                <button class="btn-chip-quick" data-quick="min">Min</button>
+                <button class="btn-chip-quick" data-quick="half">½ Pot</button>
+                <button class="btn-chip-quick" data-quick="pot">Pot</button>
+                <button class="btn-chip-quick btn-allin" data-quick="allin">All-in</button>
+              </div>
+              <div class="slider-row">
+                <input id="raise-slider" type="range" min="20" max="1000" step="5" value="40" />
+                <span id="raise-value" class="raise-value">40</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Side Panel: Chat & Action Log -->
+      <aside class="side-panel">
+        <div class="side-tabs">
+          <button class="side-tab active" data-tab="chat">💬 Trò chuyện</button>
+          <button class="side-tab" data-tab="log">📜 Lịch sử</button>
+        </div>
+
+        <div id="tab-chat" class="side-content">
+          <div id="chat-messages" class="chat-messages"></div>
+          <div class="quick-emojis">
+            <button class="emoji-btn" data-msg="🔥">🔥</button>
+            <button class="emoji-btn" data-msg="😂">😂</button>
+            <button class="emoji-btn" data-msg="😱">😱</button>
+            <button class="emoji-btn" data-msg="👏">👏</button>
+            <button class="emoji-btn" data-msg="All-in đi! 😎">All-in!</button>
+          </div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" maxlength="120" placeholder="Nhắn với bàn..." autocomplete="off" />
+            <button type="submit" class="btn btn-primary btn-sm">Gửi</button>
+          </form>
+        </div>
+
+        <div id="tab-log" class="side-content hidden">
+          <div id="action-log" class="action-log"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Hand Rankings Modal -->
+    <div id="modal-rules" class="modal hidden">
+      <div class="modal-backdrop"></div>
+      <div class="modal-box">
+        <div class="modal-header">
+          <h3>Thứ tự mạnh yếu bài Poker</h3>
+          <button id="btn-close-rules" class="btn btn-ghost btn-sm">✕</button>
+        </div>
+        <ol class="rules-list">
+          <li><strong>Sảnh rồng (Royal Flush):</strong> 10-J-Q-K-A cùng chất</li>
+          <li><strong>Thùng phá sảnh (Straight Flush):</strong> 5 lá liên tiếp cùng chất</li>
+          <li><strong>Tứ quý (Four of a Kind):</strong> 4 lá cùng số</li>
+          <li><strong>Cù lũ (Full House):</strong> 1 Sám cô + 1 Đôi</li>
+          <li><strong>Thùng (Flush):</strong> 5 lá bất kỳ cùng chất</li>
+          <li><strong>Sảnh (Straight):</strong> 5 lá liên tiếp khác chất</li>
+          <li><strong>Sám cô (Three of a Kind):</strong> 3 lá cùng số</li>
+          <li><strong>Hai đôi (Two Pair):</strong> 2 đôi khác nhau</li>
+          <li><strong>Một đôi (One Pair):</strong> 2 lá cùng số</li>
+          <li><strong>Mậu thầu (High Card):</strong> Xét lá bài cao nhất</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/js/sound.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
