@@ -31,10 +31,14 @@
   const topRoomPill = document.getElementById('room-pill');
   const topRoomCode = document.getElementById('top-room-code');
   const btnCopyLinkTop = document.getElementById('btn-copy-link-top');
+  const btnToggle3D = document.getElementById('btn-toggle-3d');
   const btnSound = document.getElementById('btn-sound');
   const btnRules = document.getElementById('btn-rules');
   const btnLeaveRoom = document.getElementById('btn-leave-room');
   const modalRules = document.getElementById('modal-rules');
+  const pokerTableEl = document.getElementById('poker-table');
+  const poker3DCanvasEl = document.getElementById('poker-3d-canvas');
+  let is3DEnabled = true;
 
   const lobbyRoomCode = document.getElementById('lobby-room-code');
   const inviteUrlInput = document.getElementById('invite-url-input');
@@ -218,6 +222,22 @@
   btnSound.addEventListener('click', () => {
     const muted = window.PokerSound.toggleMute();
     btnSound.textContent = muted ? '🔇' : '🔊';
+  });
+
+  function apply3DMode() {
+    if (!window.Poker3D) return;
+    pokerTableEl.classList.toggle('mode-3d', is3DEnabled);
+    btnToggle3D.textContent = is3DEnabled ? '🎬 3D: Bật' : '🎬 3D: Tắt';
+    window.Poker3D.setEnabled(is3DEnabled);
+    if (is3DEnabled && currentRoom?.status === 'playing') {
+      if (!window.Poker3D.initialized) window.Poker3D.init(poker3DCanvasEl);
+      window.Poker3D.updateState(currentRoom);
+    }
+  }
+
+  btnToggle3D.addEventListener('click', () => {
+    is3DEnabled = !is3DEnabled;
+    apply3DMode();
   });
 
   btnRules.addEventListener('click', () => modalRules.classList.remove('hidden'));
@@ -405,6 +425,12 @@
   });
 
   // Socket events
+  socket.on('action_fx', fx => {
+    if (is3DEnabled && window.Poker3D && window.Poker3D.initialized) {
+      window.Poker3D.triggerAction(fx);
+    }
+  });
+
   socket.on('sound_event', ({ action }) => {
     if (!window.PokerSound) return;
     if (action === 'deal') window.PokerSound.deal();
@@ -545,6 +571,23 @@
 
     const g = room.game;
     if (!g) return;
+
+    // Initialize & sync 3D Casino Scene
+    if (is3DEnabled && window.Poker3D) {
+      if (!window.Poker3D.initialized) {
+        const ok = window.Poker3D.init(poker3DCanvasEl);
+        if (!ok) {
+          is3DEnabled = false;
+          pokerTableEl.classList.remove('mode-3d');
+          btnToggle3D.textContent = '🎬 3D: Tắt';
+        }
+      }
+      if (window.Poker3D.initialized) {
+        window.Poker3D.setEnabled(true);
+        window.Poker3D.resize();
+        window.Poker3D.updateState(room);
+      }
+    }
 
     const winCardSet = new Set(g.winningCardIds || []);
     const winnerIds = new Set((g.winners || []).map(w => w.playerId));

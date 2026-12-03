@@ -451,6 +451,68 @@ select:focus {
   margin: 18px 24px 12px;
 }
 
+/* 3D Mode Canvas & Transparent HUD Overlay */
+.poker-3d-canvas {
+  position: absolute;
+  inset: -12px -18px -6px -18px;
+  border-radius: 18px;
+  overflow: hidden;
+  z-index: 1;
+  cursor: grab;
+  border: 1px solid rgba(232, 185, 84, 0.22);
+  box-shadow: 0 20px 55px rgba(0, 0, 0, 0.65);
+}
+
+.poker-3d-canvas:active {
+  cursor: grabbing;
+}
+
+.poker-table.mode-3d .table-felt {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  align-items: flex-start;
+  padding-top: 8px;
+}
+
+.poker-table.mode-3d .table-center {
+  pointer-events: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.poker-table.mode-3d .community-cards {
+  min-height: 0;
+  margin-top: 2px;
+  transform: scale(0.78);
+  opacity: 0.92;
+}
+
+.poker-table.mode-3d .seat {
+  pointer-events: none;
+}
+
+.poker-table.mode-3d .player-pod {
+  background: rgba(10, 16, 24, 0.78);
+  backdrop-filter: blur(6px);
+  min-width: 128px;
+  padding: 5px 10px;
+}
+
+.poker-table.mode-3d .seat:not(.seat-bottom) .player-cards {
+  transform: scale(0.78);
+  margin-bottom: -8px;
+}
+
+.poker-table.mode-3d .winner-banner {
+  margin-top: 12px;
+  pointer-events: auto;
+}
+
 .table-felt {
   width: min(820px, 86%);
   height: min(410px, 76%);

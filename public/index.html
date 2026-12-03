@@ -17,6 +17,7 @@
       <div class="topbar-actions">
         <span id="room-pill" class="room-pill hidden">Phòng: <strong id="top-room-code">----</strong></span>
         <button id="btn-copy-link-top" class="btn btn-ghost btn-sm hidden" title="Sao chép link mời bạn">📋 Link mời</button>
+        <button id="btn-toggle-3d" class="btn btn-ghost btn-sm" title="Chuyển góc nhìn 3D / 2D">🎬 3D: Bật</button>
         <button id="btn-sound" class="btn btn-ghost btn-sm" title="Bật/tắt âm thanh">🔊</button>
         <button id="btn-rules" class="btn btn-ghost btn-sm" title="Thứ tự bài Poker">📖 Luật bài</button>
         <button id="btn-leave-room" class="btn btn-leave btn-sm hidden" title="Thoát phòng / trận đấu">🚪 Thoát</button>
@@ -111,7 +112,8 @@
     <!-- TABLE SCREEN -->
     <main id="view-table" class="table-layout hidden">
       <section class="table-stage">
-        <div class="poker-table">
+        <div id="poker-table" class="poker-table mode-3d">
+          <div id="poker-3d-canvas" class="poker-3d-canvas" title="Kéo chuột để xoay nhẹ góc nhìn 3D"></div>
           <div class="table-felt">
             <!-- Center Info & Community Cards -->
             <div class="table-center">
@@ -244,7 +246,9 @@
   </div>
 
   <script src="/socket.io/socket.io.js"></script>
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script src="/js/sound.js"></script>
+  <script src="/poker3d.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>
